@@ -1,10 +1,14 @@
 name: Publish Life Planner
 
+# scripts/Publish-LifePlanner.ps1 in the private repository pushes the site folder.
 on:
+  push:
+    branches: [main]
+    paths: [site/**]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: GitHub release tag
+        description: Release to put online again, such as v2.0.0
         required: true
         type: string
 
@@ -16,14 +20,34 @@ jobs:
   package:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Download the released web app
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+      - name: Create the release from the pushed website
+        if: github.event_name == 'push'
         run: |
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern life-planner-web.zip --dir "$RUNNER_TEMP" -- "$RELEASE_TAG"
+          git init -q "$RUNNER_TEMP/repository"
+          cd "$RUNNER_TEMP/repository"
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          tag=$(sed -n 's/.*APP_VERSION = "\(v[0-9.]*\)".*/\1/p' site/js/version.js)
+          test -n "$tag"
+          git log -1 --format=%b > "$RUNNER_TEMP/notes.md"
+          (cd site && zip -qr "$RUNNER_TEMP/life-planner-web.zip" .)
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" "$RUNNER_TEMP/life-planner-web.zip" --target "$GITHUB_SHA" --title "Life Planner $tag" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+      - name: Download an earlier release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: gh release download --pattern life-planner-web.zip --dir "$RUNNER_TEMP" -- "$RELEASE_TAG"
+
+      - name: Unpack the website
+        run: |
           unzip -q "$RUNNER_TEMP/life-planner-web.zip" -d "$RUNNER_TEMP/life-planner-site"
           test -f "$RUNNER_TEMP/life-planner-site/index.html"
 

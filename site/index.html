@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="하루 24시간을 원형 시계로 보여 주는 생활계획표. 설치와 가입 없이 바로 씁니다.">
+  <meta name="theme-color" content="#f4f5f7">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Life Planner · 24시간 생활계획표">
+  <meta property="og:description" content="지금 할 일과 남은 시간을 원형 시계로 보여 줍니다. 설치와 가입 없이 바로 씁니다.">
+  <meta property="og:url" content="https://lakp44.github.io/life_planner_releases/">
+  <meta property="og:image" content="https://lakp44.github.io/life_planner_releases/assets/icons/icon-512.png">
+  <title>Life Planner · 24시간 생활계획표</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+  <script type="module" src="./js/app.js"></script>
+  <script>
+    // An old browser cannot start the module above, so this message has to be plain script.
+    setTimeout(function () {
+      if (document.documentElement.hasAttribute("data-ready")) return;
+      document.getElementById("current-activity").textContent = "앱을 열지 못했습니다";
+      document.getElementById("current-range").textContent = "브라우저를 최신 버전으로 바꾸거나 새로고침해 주세요.";
+    }, 10000);
+  </script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./assets/icons/icon.svg" width="36" height="36" alt="">
+        <span>Life Planner</span>
+      </div>
+      <div class="header-actions">
+        <button class="control icon-button header-fullscreen" data-fullscreen type="button" aria-label="전체 화면" title="전체 화면">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+        </button>
+        <button class="control icon-button" id="help-button" type="button" aria-label="도움말" title="도움말">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.7 2.4c-.8.4-1.2.9-1.2 1.8M12 16.8h.01"/></svg>
+        </button>
+        <button class="control icon-button" id="settings-button" type="button" aria-label="설정" title="설정">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10.3 3.5h3.4l.7 2.2 1.7 1 2.3-.5 1.7 2.9-1.6 1.7v2.1l1.6 1.7-1.7 2.9-2.3-.5-1.7 1-.7 2.2h-3.4l-.7-2.2-1.7-1-2.3.5-1.7-2.9 1.6-1.7v-2.1L3.9 9.1l1.7-2.9 2.3.5 1.7-1z"/></svg>
+        </button>
+        <button class="control icon-button" id="user-button" type="button" aria-label="사용자" title="사용자와 백업" disabled><span class="avatar" id="user-initial"></span></button>
+        <button class="control primary" id="editor-button" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11z"/></svg>
+          <span>시간표 편집</span>
+        </button>
+        <button class="control primary" id="back-to-clock" type="button" hidden>시계 보기</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace update-banner" id="update-banner" role="status" hidden>
+    <span>새 버전이 준비되었습니다. 시간표는 그대로 남습니다.</span>
+    <button class="control primary" type="button" id="apply-update">지금 바꾸기</button>
+  </div>
+  <p class="workspace notice-wrap" id="app-notice" role="alert" hidden></p>
+
+  <main class="workspace clock-view" id="clock-view">
+    <div class="page-heading week-bar">
+      <h1>24시간 시계</h1>
+      <div class="week-controls">
+        <button class="control quiet" type="button" id="today-button" hidden>오늘로</button>
+        <div class="week-tabs" id="clock-week" role="group" aria-label="요일별 시간표"></div>
+        <select class="plan-select" id="plan-select" aria-label="시간표 고르기" hidden></select>
+      </div>
+    </div>
+
+    <section class="welcome" id="welcome" aria-labelledby="welcome-title" hidden>
+      <div>
+        <h2 id="welcome-title">시간표를 만들어 볼까요?</h2>
+        <p class="muted">예시를 고른 뒤 내 생활에 맞게 고치는 방법이 가장 빠릅니다.</p>
+      </div>
+      <div class="button-row">
+        <button class="control primary" type="button" id="welcome-examples">예시로 시작</button>
+        <button class="control" type="button" id="welcome-add">직접 추가</button>
+        <button class="control" type="button" id="welcome-ai">AI로 만들기</button>
+        <button class="control quiet" type="button" id="welcome-backup">백업 불러오기</button>
+      </div>
+    </section>
+
+    <div class="dashboard">
+      <section class="clock-panel" aria-labelledby="clock-day-title">
+        <div class="dial-tools">
+          <div class="dial-title">
+            <h2 id="clock-day-title">오늘의 시간표</h2>
+            <span class="badge" id="changed-badge" hidden>이 날만 변경됨</span>
+          </div>
+          <button class="control quiet" id="agenda-button" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.1M4 12h.1M4 18h.1"/></svg>
+            일정 목록
+          </button>
+        </div>
+        <div class="dial-shell">
+          <svg id="clock-dial" viewBox="0 0 640 640" role="group" aria-label="활동별 24시간 시계">
+            <circle class="dial-background" cx="320" cy="320" r="285"/>
+            <g id="clock-segments"></g>
+            <g id="clock-hand" class="clock-hand" aria-hidden="true" hidden>
+              <line class="hand-outline" x1="320" y1="193" x2="320" y2="62"/>
+              <line class="hand-line" x1="320" y1="193" x2="320" y2="62"/>
+              <path class="hand-tip" d="M320 45 329 63H311Z"/>
+            </g>
+            <g id="clock-labels" aria-hidden="true"></g>
+            <g id="clock-ticks" aria-hidden="true"></g>
+          </svg>
+          <div class="dial-readout">
+            <time class="digital-clock" id="digital-clock" aria-label="현재 시각">
+              <span id="clock-hours">--:--</span><span class="digital-seconds" id="clock-seconds">:--</span>
+            </time>
+            <time class="clock-date" id="clock-date"></time>
+          </div>
+        </div>
+        <div class="dial-legend" aria-hidden="true">
+          <span><i class="legend-hand"></i>현재 시각</span>
+          <span><i class="legend-free"></i>자유시간</span>
+        </div>
+        <div class="clock-only-live" aria-hidden="true">
+          <strong id="clock-only-activity"></strong>
+          <span id="clock-only-remaining"></span>
+          <small id="clock-only-next"></small>
+        </div>
+      </section>
+
+      <aside class="live-panel" aria-label="실시간 일정">
+        <section class="current-card">
+          <p class="card-label"><span class="live-dot" aria-hidden="true"></span>현재 활동</p>
+          <h2 class="current-title" id="current-activity" aria-live="polite">불러오는 중</h2>
+          <p class="current-range" id="current-range"></p>
+          <div class="countdown" id="countdown">
+            <div class="countdown-header">
+              <span>남은 시간</span>
+              <strong id="remaining-time">—</strong>
+            </div>
+            <progress id="activity-progress" max="1" value="0" aria-label="현재 활동 진행률"></progress>
+            <span class="progress-label" id="progress-value"></span>
+          </div>
+        </section>
+        <section class="next-card">
+          <h2 class="card-label">다음 일정</h2>
+          <div class="next-details" id="next-details">
+            <span class="swatch" id="next-swatch" aria-hidden="true" hidden></span>
+            <strong id="next-activity">—</strong>
+            <time id="next-time" hidden></time>
+          </div>
+        </section>
+        <div class="live-actions">
+          <button class="control" type="button" id="day-change-button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM5 9.5h14M9 3v4m6-4v4m-4 6 2 2 3-3.5"/></svg>
+            미루기·하루만 변경
+          </button>
+          <button class="control quiet clock-mode-button" type="button" id="clock-only-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
+            시계 전용 모드
+          </button>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <div class="clock-only-controls" id="clock-only-controls" hidden>
+    <button class="control icon-button" data-fullscreen type="button" aria-label="전체 화면" title="전체 화면">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+    </button>
+    <button class="control" id="exit-clock-only" type="button">시계 모드 종료</button>
+  </div>
+
+  <main class="workspace editor-view" id="editor-view" hidden>
+    <div class="page-heading editor-heading">
+      <h1 id="editor-heading" tabindex="-1">시간표 편집</h1>
+      <div class="segmented" role="group" aria-label="편집 방식">
+        <button type="button" data-editor-tab="schedule" aria-pressed="true">요일별</button>
+        <button type="button" data-editor-tab="totals" aria-pressed="false">시간 합계</button>
+        <button type="button" data-editor-tab="csv" aria-pressed="false">AI·CSV</button>
+        <button type="button" data-editor-tab="share" aria-pressed="false">공유</button>
+      </div>
+    </div>
+
+    <section class="editor-section plan-section" aria-label="시간표 고르기">
+      <label class="plan-label">시간표 <select class="plan-select" id="editor-plan-select"></select></label>
+      <span class="muted" id="plan-count"></span>
+      <div class="button-row">
+        <button class="control" type="button" id="new-plan">새 시간표</button>
+        <button class="control quiet" type="button" id="rename-plan">이름 변경</button>
+        <button class="control quiet danger" type="button" id="delete-plan">삭제</button>
+      </div>
+    </section>
+
+    <section class="editor-section" id="schedule-panel" aria-labelledby="editor-day-title">
+      <div class="week-tabs editor-week" id="editor-week" role="group" aria-label="편집할 요일"></div>
+      <div class="section-heading">
+        <h2 id="editor-day-title"></h2>
+        <div class="button-row">
+          <button type="button" class="control" id="copy-day-button">다른 요일로 복사</button>
+          <button type="button" class="control primary" id="add-activity"><span class="plus-sign" aria-hidden="true">+</span> 활동 추가</button>
+        </div>
+      </div>
+      <ul class="editor-list plain-list" id="editor-list"></ul>
+      <p class="empty-state" id="editor-empty" hidden>등록된 일정이 없습니다. 하루 전체가 자유시간입니다.</p>
+    </section>
+
+    <section class="editor-section" id="totals-panel" aria-labelledby="totals-title" hidden>
+      <h2 class="panel-title" id="totals-title">일주일 동안 쓰는 시간</h2>
+      <table class="totals">
+        <thead><tr><th scope="col">활동</th><th scope="col"><span class="visually-hidden">비교 막대</span></th><th scope="col">일주일</th><th scope="col">하루 평균</th></tr></thead>
+        <tbody id="totals-list"></tbody>
+      </table>
+    </section>
+
+    <section class="editor-section csv-panel" id="csv-panel" aria-labelledby="csv-title" hidden>
+      <h2 class="panel-title" id="csv-title">AI에게 맡기거나 CSV로 고치기</h2>
+      <ol class="steps">
+        <li><span>설명을 복사해 쓰던 AI에 붙여넣고, 맨 끝에 원하는 내용을 적습니다.</span><button class="control primary" type="button" id="copy-ai">AI에게 줄 설명 복사</button></li>
+        <li><span>AI의 답을 아래 칸에 그대로 붙여넣고 변경 미리보기를 누릅니다.</span></li>
+        <li><span>바뀌는 내용을 확인하고 적용합니다. 적용한 뒤에도 되돌릴 수 있습니다.</span></li>
+      </ol>
+      <label class="field-label" for="csv-text">AI의 답 또는 CSV</label>
+      <textarea id="csv-text" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="button-row csv-actions">
+        <input type="file" id="csv-file" accept=".csv,.txt,text/csv,text/plain" hidden>
+        <button class="control quiet" type="button" id="open-csv-file">파일 열기</button>
+        <button class="control quiet" type="button" id="download-csv">파일로 받기</button>
+        <button class="control quiet" type="button" id="copy-csv">CSV만 복사</button>
+        <button class="control quiet" type="button" id="reload-csv">현재 시간표로 되돌리기</button>
+        <button class="control primary" type="button" id="preview-csv">변경 미리보기</button>
+      </div>
+      <section class="csv-preview" id="csv-preview" aria-labelledby="preview-title" hidden>
+        <h3 id="preview-title" tabindex="-1">가져오기 미리보기</h3>
+        <p id="preview-summary" role="status"></p>
+        <ul class="csv-results" id="preview-results"></ul>
+        <button class="control primary" type="button" id="apply-csv" hidden>시간표에 적용</button>
+      </section>
+    </section>
+
+    <section class="editor-section" id="share-panel" aria-labelledby="share-title" hidden>
+      <h2 class="panel-title" id="share-title">공유하고 내보내기</h2>
+      <div class="share-row">
+        <div><h3>링크로 보내기</h3><p class="muted">받은 사람이 열면 자기 시간표로 추가할 수 있습니다. 시간표 내용은 링크 안에 들어 있고 서버에는 저장되지 않습니다.</p></div>
+        <button class="control primary" type="button" id="copy-link">공유 링크 만들기</button>
+      </div>
+      <label class="field" id="share-link-field" hidden>공유 링크<input type="text" id="share-link" readonly></label>
+      <div class="share-row">
+        <div><h3>그림으로 저장</h3><p class="muted">요일별 편집에서 고른 요일의 원형 시간표를 PNG로 저장합니다.</p></div>
+        <button class="control" type="button" id="download-image">그림 받기</button>
+      </div>
+      <div class="share-row">
+        <div><h3>캘린더로 보내기</h3><p class="muted">매주 반복되는 일정을 .ics 파일로 받습니다. 휴대폰 캘린더에 넣으면 화면이 꺼져 있어도 알림을 받을 수 있습니다. 캘린더 앱에 따라 알림을 다시 켜야 할 수 있습니다.</p></div>
+        <button class="control" type="button" id="download-calendar">캘린더 파일 받기</button>
+      </div>
+    </section>
+
+    <section class="editor-section backup-section" aria-labelledby="backup-title">
+      <div>
+        <h2 id="backup-title">되돌리기와 시작점</h2>
+        <p class="muted">최근에 바꾼 내용을 20번까지 보관합니다.</p>
+      </div>
+      <div class="button-row">
+        <button class="control" type="button" id="open-history">이전 기록</button>
+        <button class="control" type="button" id="open-examples">예시 불러오기</button>
+        <button class="control danger" type="button" id="clear-schedule">주간 전체 삭제</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="agenda-dialog" aria-labelledby="agenda-title">
+    <div class="dialog-heading">
+      <h2 id="agenda-title"></h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <ul class="agenda-list plain-list" id="agenda-list"></ul>
+  </dialog>
+
+  <dialog id="segment-dialog" aria-labelledby="segment-title">
+    <div class="dialog-heading">
+      <h2 id="segment-title">활동 상세</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="detail-day muted" id="segment-day"></p>
+    <div class="detail-name"><span class="swatch" id="segment-swatch"></span><strong id="segment-name"></strong></div>
+    <p class="detail-range" id="segment-range"></p>
+    <p class="muted" id="segment-notification"></p>
+    <div class="dialog-actions"><button class="control primary" type="button" id="segment-edit"></button></div>
+  </dialog>
+
+  <dialog id="activity-dialog" aria-labelledby="activity-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="activity-dialog-title" tabindex="-1">활동 추가</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <form id="activity-form">
+      <label class="field">활동 이름<input type="text" id="activity-name" list="activity-names" maxlength="100" autocomplete="off" required></label>
+      <datalist id="activity-names"></datalist>
+      <div class="field-columns">
+        <label class="field">시작 시간<input type="text" id="start-time" placeholder="07:00" inputmode="numeric" autocomplete="off" required></label>
+        <label class="field">종료 시간<input type="text" id="end-time" placeholder="07:30" inputmode="numeric" autocomplete="off" required></label>
+      </div>
+      <div class="chips" id="duration-buttons" role="group" aria-label="시작 시간부터 걸리는 시간">
+        <button type="button" data-minutes="30">30분</button><button type="button" data-minutes="60">1시간</button><button type="button" data-minutes="90">1시간 30분</button><button type="button" data-minutes="120">2시간</button><button type="button" data-minutes="480">8시간</button>
+      </div>
+      <p class="field-hint" id="time-hint" role="status"></p>
+      <fieldset id="activity-scope-field"><legend>적용 범위</legend><div class="scope-choices" id="activity-scopes"></div></fieldset>
+      <fieldset id="activity-day-field">
+        <legend>반복 요일</legend>
+        <div class="day-checks" id="activity-days"></div>
+        <div class="chips" id="day-shortcuts"><button type="button" data-days="weekdays">평일</button><button type="button" data-days="weekend">주말</button><button type="button" data-days="all">매일</button></div>
+      </fieldset>
+      <fieldset>
+        <legend>색상</legend>
+        <div class="palette" id="activity-palette"></div>
+        <label class="color-field">다른 색 <input type="color" id="activity-color" value="#A8C8A4"></label>
+      </fieldset>
+      <fieldset>
+        <legend class="visually-hidden">알림</legend>
+        <label class="checkbox-field"><input type="checkbox" id="activity-notification" checked>이 활동 알림 받기</label>
+        <div class="field-columns" id="alert-times">
+          <label class="field">시작 알림<select id="activity-start-lead"></select></label>
+          <label class="field">종료 전 알림<select id="activity-end-lead"></select></label>
+        </div>
+        <p class="field-hint" id="alerts-off-hint">지금은 설정에서 전체 알림이 꺼져 있습니다.</p>
+      </fieldset>
+      <p class="form-error" id="activity-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="control quiet danger delete-button" type="button" id="delete-activity">삭제</button>
+        <button class="control" type="button" data-close-dialog>취소</button>
+        <button class="control primary" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="copy-dialog" aria-labelledby="copy-title">
+    <div class="dialog-heading">
+      <h2 id="copy-title">시간표 복사</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <form id="copy-form">
+      <p class="muted" id="copy-description"></p>
+      <fieldset><legend>대상 요일</legend><div class="day-checks" id="copy-days"></div></fieldset>
+      <p class="form-error" id="copy-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="control" type="button" data-close-dialog>취소</button>
+        <button class="control primary" type="submit">시간표 덮어쓰기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="day-dialog" aria-labelledby="day-dialog-title">
+    <div class="dialog-heading">
+      <h2 id="day-dialog-title">하루만 바꾸기</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="muted">매주 반복되는 시간표는 그대로 두고 고른 날짜만 바꿉니다.</p>
+    <label class="field day-date-field">날짜<input type="date" id="day-date" required></label>
+    <section class="settings-section" id="delay-section" aria-labelledby="delay-title">
+      <h3 id="delay-title">지금 일정 미루기</h3>
+      <p class="field-hint">지금 하는 활동을 늘리고, 겹치는 뒤 일정을 그만큼 옮깁니다. 사이에 있는 자유시간부터 씁니다.</p>
+      <div class="button-row" id="delay-buttons">
+        <button class="control" type="button" data-minutes="10">10분</button><button class="control" type="button" data-minutes="30">30분</button><button class="control" type="button" data-minutes="60">1시간</button>
+      </div>
+    </section>
+    <section class="settings-section" aria-labelledby="day-replace-title">
+      <h3 id="day-replace-title">쉬는 날·다른 하루로 보내기</h3>
+      <div class="button-row">
+        <select id="day-source" aria-label="가져올 요일"></select>
+        <button class="control" type="button" id="day-copy">시간표로 바꾸기</button>
+        <button class="control" type="button" id="day-clear">하루 비우기</button>
+        <button class="control primary" type="button" id="day-reset">원래대로</button>
+      </div>
+    </section>
+    <section class="settings-section" id="changed-days" aria-labelledby="changed-days-title">
+      <h3 id="changed-days-title">따로 바꾼 날짜</h3>
+      <ul class="plain-list changed-days-list" id="changed-days-list"></ul>
+    </section>
+    <p class="form-error" id="day-error" role="alert" hidden></p>
+  </dialog>
+
+  <dialog id="examples-dialog" aria-labelledby="examples-title">
+    <div class="dialog-heading">
+      <h2 id="examples-title">예시 고르기</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="muted">지금 시간표가 비어 있으면 채우고, 아니면 새 시간표로 추가합니다.</p>
+    <ul class="plain-list examples-list" id="examples-list"></ul>
+  </dialog>
+
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <div class="dialog-heading">
+      <h2 id="history-title">이전 기록</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <ul class="plain-list history-list" id="history-list"></ul>
+  </dialog>
+
+  <dialog id="share-dialog" aria-labelledby="shared-title">
+    <div class="dialog-heading">
+      <h2 id="shared-title">공유받은 시간표</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="detail-name"><strong id="shared-name"></strong></p>
+    <ul class="plain-list shared-list" id="shared-list"></ul>
+    <p class="field-hint">추가해도 원래 쓰던 시간표는 그대로 남습니다.</p>
+    <div class="dialog-actions">
+      <button class="control" type="button" data-close-dialog>닫기</button>
+      <button class="control primary" type="button" id="add-shared">내 시간표에 추가</button>
+    </div>
+  </dialog>
+
+  <dialog id="users-dialog" class="settings-dialog" aria-labelledby="users-title">
+    <div class="dialog-heading">
+      <h2 id="users-title">사용자와 백업</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="field-hint">사용자마다 시간표와 설정이 따로 저장됩니다. 비밀번호는 없으므로 이 브라우저를 쓰는 사람은 서로의 시간표를 볼 수 있습니다.</p>
+    <ul class="plain-list user-list" id="user-list"></ul>
+    <button class="control" type="button" id="add-user"><span class="plus-sign" aria-hidden="true">+</span> 사용자 추가</button>
+    <section class="settings-section" id="sync-section" aria-labelledby="sync-title" hidden>
+      <h3 id="sync-title">구글 드라이브 동기화</h3>
+      <p class="field-hint" id="sync-status" role="status"></p>
+      <p class="form-error" id="sync-error" role="alert" hidden></p>
+      <div class="button-row">
+        <button class="control primary" type="button" id="sync-connect">구글 계정 연결</button>
+        <button class="control primary" type="button" id="sync-now">지금 동기화</button>
+        <button class="control quiet" type="button" id="sync-disconnect">연결 해제</button>
+      </div>
+    </section>
+    <section class="settings-section" aria-labelledby="backup-file-title">
+      <h3 id="backup-file-title">백업 파일</h3>
+      <p class="field-hint">브라우저 데이터를 지우거나 오래 쓰지 않으면 시간표가 사라질 수 있습니다. 파일 하나에 모든 사용자의 시간표와 설정을 담습니다. 다른 기기로 옮길 때도 씁니다.</p>
+      <p class="field-hint" id="backup-status"></p>
+      <div class="button-row">
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        <button class="control" type="button" id="download-backup">백업 받기</button>
+        <button class="control" type="button" id="open-backup">백업 불러오기</button>
+        <button class="control quiet" type="button" id="download-damaged" hidden>손상된 원본 받기</button>
+      </div>
+    </section>
+    <p class="form-error" id="users-error" role="alert" hidden></p>
+  </dialog>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading">
+      <h2 id="settings-title">설정</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <p class="form-error" id="settings-error" role="alert" hidden></p>
+    <section class="settings-section" aria-labelledby="notification-title">
+      <h3 id="notification-title">알림</h3>
+      <label class="checkbox-field settings-row">전체 일정 알림<input type="checkbox" data-setting="notificationsEnabled"></label>
+      <div class="settings-group" id="notification-options">
+        <label class="checkbox-field settings-row">시작 알림<input type="checkbox" data-setting="startAlert"></label>
+        <label class="settings-row" id="start-lead-row">시작 알림 시점<select id="start-lead" data-setting="startLeadMinutes"></select></label>
+        <label class="settings-row">종료 전 알림<select id="end-lead" data-setting="leadMinutes"></select></label>
+        <p class="field-hint" id="alert-count" role="status"></p>
+        <label class="settings-row">알림음
+          <select data-setting="sound"><option value="chime">잔잔한 차임</option><option value="bell">맑은 벨</option><option value="silent">무음</option></select>
+        </label>
+        <label class="settings-row" for="notification-volume">알림 음량
+          <span class="range-control"><input id="notification-volume" type="range" data-setting="volume" min="0" max="100" step="1"><output id="volume-value" for="notification-volume"></output></span>
+        </label>
+        <label class="checkbox-field settings-row">한국어 음성 안내<input type="checkbox" data-setting="voice" aria-describedby="voice-status"></label>
+        <p class="field-hint" id="voice-status" hidden>이 브라우저에서는 음성 안내를 사용할 수 없습니다.</p>
+        <div class="settings-row">
+          <span id="permission-status" class="muted" role="status"></span>
+          <button class="control" type="button" id="request-permission">권한 허용</button>
+        </div>
+        <button class="control" type="button" id="test-notification">알림 테스트</button>
+        <p class="field-hint" id="notification-test-status" role="status" hidden></p>
+      </div>
+      <p class="field-hint">다른 창을 보고 있어도 알림이 오지만, 앱을 닫거나 휴대폰이 잠기면 오지 않습니다. 그때는 편집 화면의 공유에서 캘린더로 보내 보세요.</p>
+    </section>
+    <section class="settings-section" aria-labelledby="display-title">
+      <h3 id="display-title">화면</h3>
+      <label class="settings-row">테마
+        <select data-setting="theme"><option value="system">시스템 설정</option><option value="light">라이트</option><option value="dark">다크</option></select>
+      </label>
+      <label class="checkbox-field settings-row">화면 꺼짐 방지<input type="checkbox" data-setting="keepAwake"></label>
+      <p class="field-hint" id="wake-status" role="status"></p>
+      <label class="checkbox-field settings-row">시계 전용 모드를 밤에 어둡게<input type="checkbox" data-setting="nightDim"></label>
+      <div class="field-columns" id="night-times">
+        <label class="field">어둡게 시작<input type="time" data-setting="nightStart"></label>
+        <label class="field">다시 밝게<input type="time" data-setting="nightEnd"></label>
+      </div>
+    </section>
+    <section class="settings-section" id="install-section" aria-labelledby="install-title">
+      <h3 id="install-title">앱 설치</h3>
+      <button class="control" type="button" id="install-button" hidden>Life Planner 설치</button>
+      <p class="field-hint" id="install-status">브라우저 메뉴 또는 공유 메뉴에서 앱 설치나 홈 화면에 추가를 선택하세요.</p>
+      <p class="field-hint" id="offline-status" role="status">오프라인 사용을 준비하고 있습니다.</p>
+    </section>
+  </dialog>
+
+  <dialog id="help-dialog" class="settings-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading">
+      <h2 id="help-title">도움말</h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <section class="settings-section help-text" aria-labelledby="help-use-title">
+      <h3 id="help-use-title">사용법</h3>
+      <ul>
+        <li>원은 하루 24시간입니다. 맨 위가 0시, 맨 아래가 12시입니다.</li>
+        <li>원의 활동을 누르면 고칠 수 있고, 빈 곳을 누르면 활동을 추가할 수 있습니다.</li>
+        <li><strong>미루기·하루만 변경</strong>은 야근이나 휴일처럼 그날만 다를 때 씁니다.</li>
+        <li><strong>시계 전용 모드</strong>는 남는 태블릿이나 모니터에 켜 두기 좋습니다. 다시 열어도 모드가 유지됩니다.</li>
+        <li>방학이나 교대근무처럼 생활이 바뀌면 시간표를 여러 개 만들어 바꿔 쓰세요.</li>
+      </ul>
+    </section>
+    <section class="settings-section help-text" aria-labelledby="help-data-title">
+      <h3 id="help-data-title">내 데이터</h3>
+      <ul>
+        <li>시간표와 설정은 지금 쓰는 브라우저에만 저장됩니다. 이 앱에는 시간표를 모으는 서버가 없습니다.</li>
+        <li>브라우저 데이터를 지우면 함께 사라집니다. 아이폰 Safari는 오래 열지 않은 사이트의 데이터를 지울 수 있으니 홈 화면에 추가해 쓰고 백업 파일을 받아 두세요.</li>
+        <li>공유 링크에는 시간표 내용이 들어 있습니다. 링크를 받은 사람은 누구나 볼 수 있습니다.</li>
+        <li>구글 드라이브를 연결하면 이 앱이 만든 파일만 읽고 씁니다. 연결하지 않으면 구글에 접속하지 않습니다.</li>
+      </ul>
+    </section>
+    <section class="settings-section help-text" aria-labelledby="help-contact-title">
+      <h3 id="help-contact-title">문의</h3>
+      <p><a id="support-link" target="_blank" rel="noopener">GitHub에 의견이나 오류 남기기</a></p>
+      <p class="muted" id="app-version"></p>
+    </section>
+  </dialog>
+
+  <dialog id="ask-dialog" aria-labelledby="ask-title">
+    <div class="dialog-heading">
+      <h2 id="ask-title"></h2>
+      <button class="control icon-button close-button" type="button" data-close-dialog aria-label="닫기" title="닫기">×</button>
+    </div>
+    <form method="dialog">
+      <p id="ask-text"></p>
+      <label class="field" id="ask-field"><span id="ask-label"></span><input type="text" id="ask-input" maxlength="30" autocomplete="off"></label>
+      <div class="dialog-actions" id="ask-actions"></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button type="button" id="toast-action" hidden></button><button class="toast-close" type="button" id="toast-close" aria-label="알림 닫기" title="닫기">×</button></div>
+</body>
+</html>

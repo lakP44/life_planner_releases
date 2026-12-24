@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Life Planner · 24시간 생활계획표",
+  "short_name": "Life Planner",
+  "description": "주간 생활계획표를 보여 주는 24시간 원형 시계",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#f4f5f7",
+  "shortcuts": [
+    { "name": "시계 전용 모드", "url": "./?mode=clock", "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "icons": [
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

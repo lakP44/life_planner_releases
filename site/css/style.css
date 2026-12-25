@@ -368,7 +368,12 @@ dialog .toast { inset: max(12px, env(safe-area-inset-top)) auto auto max(12px, e
 #add-user { margin-bottom: 16px; }
 .help-text ul { display: grid; gap: 6px; margin: 0; padding-inline-start: 1.2em; }
 .help-text li, .help-text p { line-height: 1.6; }
-.help-text a { color: var(--accent); }
+.help-text a, .settings-section a { color: var(--accent); }
+.document-page { width: min(760px, calc(100% - 36px)); margin-inline: auto; padding-block: 28px 60px; overflow-wrap: anywhere; }
+.document-page h1 { margin-bottom: 4px; }
+.document-page h2 { margin: 30px 0 8px; font-size: 1.15rem; }
+.document-page p { margin-block: 8px; }
+.app-header a.control { display: inline-flex; align-items: center; text-decoration: none; }
 
 @media (max-width: 820px) {
   .workspace, .header-inner { width: calc(100% - 36px); }

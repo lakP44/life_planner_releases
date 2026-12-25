@@ -1,11 +1,11 @@
 // The publish script writes the release tag here and in js/version.js.
-const APP_VERSION = "v2.0.0";
+const APP_VERSION = "v2.1.0";
 const scope = new URL(self.registration.scope);
 const cachePrefix = `life-planner:${scope.pathname}:`;
 const cacheName = `${cachePrefix}${APP_VERSION}`;
 const indexUrl = new URL("index.html", scope).href;
 const offlineUrls = [
-  "index.html", "css/style.css", "js/activity_dialog.js", "js/app.js", "js/clock.js", "js/config.js", "js/csv_handler.js",
+  "index.html", "privacy.html", "css/style.css", "js/activity_dialog.js", "js/app.js", "js/clock.js", "js/config.js", "js/csv_handler.js",
   "js/day_change.js", "js/display.js", "js/drive_sync.js", "js/examples.js", "js/notification.js", "js/schedule.js",
   "js/schedule_editor.js", "js/sharing.js", "js/storage.js", "js/timer_worker.js", "js/ui.js", "js/users.js", "js/version.js",
   "manifest.webmanifest", "assets/icons/icon.svg", "assets/icons/icon-192.png", "assets/icons/icon-512.png",

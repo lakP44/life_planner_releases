@@ -1,5 +1,5 @@
 // The publish script writes the release tag here and in js/version.js.
-const APP_VERSION = "v2.1.0";
+const APP_VERSION = "v2.1.1";
 const scope = new URL(self.registration.scope);
 const cachePrefix = `life-planner:${scope.pathname}:`;
 const cacheName = `${cachePrefix}${APP_VERSION}`;

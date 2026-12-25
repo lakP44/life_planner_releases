@@ -184,6 +184,7 @@ export function createGoogleLogin(clientId) {
   return { load, login, revoke: token => window.google?.accounts.oauth2.revoke(token) };
 }
 
+const isUsed = plan => countActivities(plan.schedule) > 0 || Object.keys(plan.overrides).length > 0;
 const withoutPastDates = plans => plans.map(plan => pruneOverrides(plan));
 
 // store: { storage, users, user, document, save(next, label, message, revision) }
@@ -239,12 +240,13 @@ export function createDriveSync(store, { login, fetchImpl, onChange, tokens = gl
     let remote = null;
     if (file) remote = file.modifiedTime === record.modifiedTime ? { plans: base, savedAt: 0 } : readRemote(await client.read(file.id));
     if (remote) remote.plans = withoutPastDates(remote.plans);
-    // A blank schedule on a new device must not travel to the others.
+    // On the first sync of a device, a blank schedule on either side must not end up beside the real one.
+    let shared = remote;
     if (remote && !base.length) {
-      const used = local.plans.filter(plan => countActivities(plan.schedule) || Object.keys(plan.overrides).length);
-      local.plans = used;
+      local.plans = local.plans.filter(isUsed);
+      if (local.plans.length) shared = { ...remote, plans: remote.plans.filter(isUsed) };
     }
-    const { plans, other: unused, conflicts } = remote ? mergePlans(local, remote, base) : { plans: local.plans, other: [], conflicts: [] };
+    const { plans, other: unused, conflicts } = remote ? mergePlans(local, shared, base) : { plans: local.plans, other: [], conflicts: [] };
     if (store.user.id !== userId) return null;
 
     let message = "";

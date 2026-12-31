@@ -33,7 +33,10 @@ export function alertsBetween(plan, from, to, settings) {
 
 export function dueNotifications(plan, previous, now, settings) {
   const elapsed = now - previous;
-  return elapsed <= 0 || elapsed > MAX_DELAY_MS ? [] : alertsBetween(plan, previous, now, settings);
+  if (elapsed <= 0 || elapsed > MAX_DELAY_MS) return [];
+  // All scheduled alerts fall on whole-minute boundaries; skip scanning when still within the same minute.
+  if (Math.floor(previous.getTime() / MINUTE_MS) === Math.floor(now.getTime() / MINUTE_MS)) return [];
+  return alertsBetween(plan, previous, now, settings);
 }
 
 export function notificationPermission() {
@@ -113,14 +116,29 @@ export function createNotifier({ getStorage, getSettings, showInApp }) {
     return true;
   }
 
+  let cachedKoreanVoice = null;
+  function resolveKoreanVoice() {
+    if (cachedKoreanVoice) return cachedKoreanVoice;
+    const voices = globalThis.speechSynthesis?.getVoices?.() ?? [];
+    cachedKoreanVoice = voices.find(voice => voice.lang.toLowerCase().startsWith("ko")) ?? null;
+    return cachedKoreanVoice;
+  }
+  if (globalThis.speechSynthesis?.addEventListener) {
+    resolveKoreanVoice();
+    globalThis.speechSynthesis.addEventListener("voiceschanged", () => {
+      cachedKoreanVoice = null;
+      resolveKoreanVoice();
+    });
+  }
+
   function speak(text, settings) {
     if (!settings.voice || !globalThis.speechSynthesis || !globalThis.SpeechSynthesisUtterance) return false;
     try {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "ko-KR";
-      const koreanVoice = speechSynthesis.getVoices().find(voice => voice.lang.toLowerCase().startsWith("ko"));
+      const koreanVoice = resolveKoreanVoice();
       if (koreanVoice) utterance.voice = koreanVoice;
-      speechSynthesis.cancel();
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       speechSynthesis.speak(utterance);
       return true;
     } catch {
@@ -135,10 +153,15 @@ export function createNotifier({ getStorage, getSettings, showInApp }) {
     if (!settings.notificationsEnabled) return;
     for (const event of dueNotifications(plan, from, now, settings)) {
       if (!getSettings().notificationsEnabled || Date.now() - event.time > MAX_DELAY_MS) break;
-      if (!await claim(event) || !getSettings().notificationsEnabled) continue;
-      const played = playSound(settings);
-      speak(event.text, settings);
-      if (!await systemNotification(event.text, event.key, played || settings.sound === "silent")) showInApp(event.text);
+      if (!await claim(event)) continue;
+      const currentSettings = getSettings();
+      if (!currentSettings.notificationsEnabled) continue;
+      if (currentSettings.sound !== "silent" && currentSettings.volume > 0 && audioContext?.state !== "running") {
+        await Promise.race([unlockSound(currentSettings), new Promise(resolve => setTimeout(() => resolve(false), 300))]);
+      }
+      const played = playSound(currentSettings);
+      speak(event.text, currentSettings);
+      if (!await systemNotification(event.text, event.key, played || currentSettings.sound === "silent")) showInApp(event.text);
     }
   }
 

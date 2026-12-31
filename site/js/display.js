@@ -2,11 +2,16 @@ export function createWakeLock(report) {
   let activeLock = null;
   let pending = false;
   let desired = false;
+  let dirty = false;
 
   async function refresh(enabled = desired) {
     desired = enabled;
     if (!navigator.wakeLock) {
       report("이 브라우저에서는 화면 꺼짐 방지를 사용할 수 없습니다.");
+      return;
+    }
+    if (pending) {
+      dirty = true;
       return;
     }
     if (!desired || document.hidden) {
@@ -16,8 +21,9 @@ export function createWakeLock(report) {
       if (lock && !lock.released) await lock.release().catch(() => {});
       return;
     }
-    if ((activeLock && !activeLock.released) || pending) return;
+    if (activeLock && !activeLock.released) return;
     pending = true;
+    dirty = false;
     try {
       const lock = await navigator.wakeLock.request("screen");
       if (!desired || document.hidden) {
@@ -35,6 +41,10 @@ export function createWakeLock(report) {
       if (desired && !document.hidden) report("화면 꺼짐 방지를 켤 수 없습니다. 절전 설정과 브라우저 권한을 확인하세요.");
     } finally {
       pending = false;
+      if (dirty) {
+        dirty = false;
+        void refresh(desired);
+      }
     }
   }
 

@@ -366,7 +366,27 @@ function showDay(day) {
   tick();
 }
 
+let cachedNext = { plan: null, date: "", key: "", at: 0, value: null };
+let lastNextRenderKey = "";
+function resolveNextActivity(now) {
+  const date = dateKey(now);
+  if (cachedNext.plan === plan && cachedNext.date === date && now.getTime() < cachedNext.at) {
+    return cachedNext.value;
+  }
+  const next = nextActivity(plan, now);
+  let at = Infinity;
+  if (next) {
+    const startDate = new Date(next.date.getFullYear(), next.date.getMonth(), next.date.getDate(), 0, next.activity.start, 0, 0);
+    at = startDate.getTime();
+  }
+  cachedNext = { plan, date, at, value: next };
+  return next;
+}
+
 function renderNext(next) {
+  const renderKey = next ? `${dateKey(next.date)}:${next.offset}:${next.day}:${next.activity.start}:${next.activity.activity}:${next.activity.color}` : "";
+  if (renderKey === lastNextRenderKey) return;
+  lastNextRenderKey = renderKey;
   const swatch = byId("next-swatch");
   const time = byId("next-time");
   setText(byId("next-activity"), next?.activity.activity ?? "예정된 일정 없음");
@@ -391,6 +411,10 @@ function isNight(minute) {
 }
 
 function tick(now = new Date()) {
+  if (document.hidden) {
+    if (loaded) void notifier.check(now, plan).catch(() => {});
+    return;
+  }
   const date = dateKey(now);
   const minute = clockMinute(now);
   const hours = formatTime(Math.floor(minute));
@@ -431,7 +455,7 @@ function tick(now = new Date()) {
   setText(byId("progress-value"), `${Math.floor(progress * 100)}% 진행`);
   setText(byId("clock-only-activity"), activity.activity);
   setText(byId("clock-only-remaining"), blank ? "" : `남은 시간 ${remaining}`);
-  renderNext(nextActivity(plan, now));
+  renderNext(resolveNextActivity(now));
 
   if (view === "clock-only") {
     document.body.classList.toggle("night", settings.nightDim && isNight(minute));
@@ -749,9 +773,23 @@ try {
   // Without a worker the page timer still checks about once a minute.
 }
 
+let tickTimer = 0;
+function scheduleNextTick() {
+  window.clearTimeout(tickTimer);
+  tickTimer = 0;
+  if (document.hidden && hiddenTimer) return;
+  tickTimer = window.setTimeout(tickAtNextSecond, 1000 - new Date().getMilliseconds());
+}
+
 function resume() {
   hiddenTimer?.postMessage(document.hidden ? HIDDEN_CHECK_MS : 0);
+  if (document.hidden && hiddenTimer) {
+    window.clearTimeout(tickTimer);
+    tickTimer = 0;
+    return;
+  }
   tick();
+  scheduleNextTick();
   refreshWakeLock();
   refreshPermission();
 }
@@ -821,7 +859,7 @@ async function initialize() {
 
 function tickAtNextSecond() {
   tick();
-  window.setTimeout(tickAtNextSecond, 1000 - new Date().getMilliseconds());
+  scheduleNextTick();
 }
 
 void initialize();

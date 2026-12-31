@@ -195,9 +195,18 @@ export function createDial(onSelect) {
     labelLayer.replaceChildren(...entries.map(entry => drawLabel(entry, measureText)).filter(Boolean));
   }
 
+  let handShown = false;
+  let lastTransform = "";
   function update(minute, currentStart) {
-    hand.removeAttribute("hidden");
-    hand.setAttribute("transform", `rotate(${minute / MINUTES_PER_DAY * 360} ${CENTER} ${CENTER})`);
+    if (!handShown) {
+      hand.removeAttribute("hidden");
+      handShown = true;
+    }
+    const transform = `rotate(${(minute / MINUTES_PER_DAY * 360).toFixed(2)} ${CENTER} ${CENTER})`;
+    if (transform !== lastTransform) {
+      lastTransform = transform;
+      hand.setAttribute("transform", transform);
+    }
     if (activeStart === currentStart) return;
     activeNode?.removeAttribute("data-current");
     activeNode?.removeAttribute("aria-current");
